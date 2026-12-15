@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hackademy | Task Manager</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <main class="container">
+
+        <header>
+            <div class="brand">HACKADEMY</div>
+            <span id="status">Connecting...</span>
+        </header>
+
+        <h1>Task Manager</h1>
+        <p class="subtitle">Docker & Kubernetes Security</p>
+
+        <section class="stats">
+            <div class="card">
+                <span>Total</span>
+                <strong id="total">0</strong>
+            </div>
+
+            <div class="card">
+                <span>Pending</span>
+                <strong id="pending">0</strong>
+            </div>
+
+            <div class="card">
+                <span>Completed</span>
+                <strong id="completed">0</strong>
+            </div>
+        </section>
+
+        <form id="task-form">
+            <input
+                id="task-input"
+                type="text"
+                placeholder="Add a new task..."
+                aria-label="New task"
+                maxlength="255"
+                required
+            >
+            <button type="submit">+ Add task</button>
+        </form>
+
+        <p id="error" role="alert"></p>
+
+        <ul id="task-list"></ul>
+
+        <footer>
+            NGINX / GO / POSTGRESQL
+        </footer>
+
+    </main>
+</body>
+</html>
