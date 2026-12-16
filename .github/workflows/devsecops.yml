@@ -1,0 +1,78 @@
+name: DevSecOps Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - feat/devsecops-pipeline
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: Secret Detection
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Gitleaks
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo \
+            --redact \
+            --exit-code 1
+
+  hadolint:
+    name: Dockerfile Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Hadolint
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            hadolint/hadolint:v2.16.1 \
+            hadolint \
+            /repo/database/Dockerfile \
+            /repo/api/Dockerfile \
+            /repo/frontend/Dockerfile
+
+  kube-linter:
+    name: Kubernetes Manifest Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Kube-linter
+        run: |
+          go install golang.stackrox.io/kube-linter/cmd/kube-linter@v0.8.3
+
+      - name: Run Kube-linter
+        run: |
+          "$(go env GOPATH)/bin/kube-linter" lint kubernetes/
