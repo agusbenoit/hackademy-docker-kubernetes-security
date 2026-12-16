@@ -35,7 +35,7 @@ spec:
 
       containers:
         - name: postgres
-          image: hackademy-postgres:0.3.0
+          image: ghcr.io/agusbenoit/hackademy-postgres@sha256:c624ed72be4f32cfee299b8ef2cf8874c4251b74a6e5f3cf67fbdd63c2f95584
           imagePullPolicy: IfNotPresent
 
           ports:

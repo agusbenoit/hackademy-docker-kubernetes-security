@@ -38,7 +38,7 @@ spec:
 
       containers:
         - name: frontend
-          image: hackademy-frontend:0.2.0
+          image: ghcr.io/agusbenoit/hackademy-frontend@sha256:a9462716fcc82e72e879223833365d31954602c5a31f6c24572e2f51304df9b0
           imagePullPolicy: IfNotPresent
 
           ports:
