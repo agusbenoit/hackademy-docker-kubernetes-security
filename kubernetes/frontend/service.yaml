@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: frontend
+  namespace: hackademy
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: hackademy
+
+spec:
+  type: NodePort
+
+  selector:
+    app.kubernetes.io/name: frontend
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080

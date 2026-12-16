@@ -1,0 +1,146 @@
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: database
+  namespace: hackademy
+  labels:
+    app.kubernetes.io/name: database
+    app.kubernetes.io/part-of: hackademy
+
+spec:
+  serviceName: database-headless
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: database
+
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: database
+        app.kubernetes.io/part-of: hackademy
+
+    spec:
+      automountServiceAccountToken: false
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: postgres
+          image: hackademy-postgres:0.3.0
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: postgresql
+              containerPort: 5432
+              protocol: TCP
+
+          env:
+            - name: POSTGRES_DB
+              value: todo
+
+            - name: POSTGRES_USER
+              value: postgres
+
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/secrets/postgres_password
+
+            - name: POSTGRES_INITDB_ARGS
+              value: "--auth-host=scram-sha-256 --auth-local=peer"
+
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+
+            - name: postgres-runtime
+              mountPath: /run/postgresql
+
+            - name: database-secrets
+              mountPath: /run/secrets
+              readOnly: true
+
+          startupProbe:
+            exec:
+              command:
+                - pg_isready
+                - -h
+                - "127.0.0.1"
+                - -U
+                - postgres
+                - -d
+                - todo
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -h
+                - "127.0.0.1"
+                - -U
+                - postgres
+                - -d
+                - todo
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          livenessProbe:
+            tcpSocket:
+              port: postgresql
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 5
+
+      volumes:
+        - name: postgres-runtime
+          emptyDir:
+            medium: Memory
+            sizeLimit: 32Mi
+
+        - name: database-secrets
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: postgres-admin
+              - secret:
+                  name: postgres-app
+
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi

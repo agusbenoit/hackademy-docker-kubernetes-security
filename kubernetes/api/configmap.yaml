@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: api-config
+  namespace: hackademy
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/part-of: hackademy
+
+data:
+  DB_HOST: database
+  DB_NAME: todo
+  DB_USER: todo_app
