@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feat/devsecops-pipeline
 
   pull_request:
     branches:
@@ -17,7 +16,6 @@ permissions:
 
 jobs:
   gitleaks:
-    if: false
     name: Secret Detection
     runs-on: ubuntu-latest
 
@@ -41,7 +39,6 @@ jobs:
             --exit-code 1
 
   hadolint:
-    if: false
     name: Dockerfile Analysis
     runs-on: ubuntu-latest
 
@@ -62,7 +59,6 @@ jobs:
             /repo/frontend/Dockerfile
 
   kube-linter:
-    if: false
     name: Kubernetes Manifest Analysis
     runs-on: ubuntu-latest
 
@@ -85,10 +81,10 @@ jobs:
     name: Build and Scan - ${{ matrix.image }}
     runs-on: ubuntu-latest
 
-    # needs:
-    #   - gitleaks
-    #   - hadolint
-    #   - kube-linter
+    needs:
+      - gitleaks
+      - hadolint
+      - kube-linter
 
     strategy:
       fail-fast: false
@@ -201,7 +197,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload scanned Docker image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/devsecops-pipeline'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-${{ matrix.image }}
@@ -217,7 +213,7 @@ jobs:
     needs:
       - build-and-scan
 
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/devsecops-pipeline'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     permissions:
       contents: read
