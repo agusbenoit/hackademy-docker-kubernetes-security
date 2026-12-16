@@ -38,7 +38,7 @@ spec:
 
       containers:
         - name: api
-          image: hackademy-api:0.3.0
+          image: ghcr.io/agusbenoit/hackademy-api@sha256:94928596d4da043a093ef5b0bc64e0f0563ebcc268a9722b7399929c914278fa
           imagePullPolicy: IfNotPresent
 
           ports:
