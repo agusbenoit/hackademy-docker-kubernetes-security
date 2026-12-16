@@ -223,6 +223,7 @@ jobs:
       contents: read
       actions: read
       packages: write
+      id-token: write
 
     strategy:
       fail-fast: false
@@ -238,6 +239,14 @@ jobs:
       IMAGE_TAG: sha-${{ github.sha }}
 
     steps:
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+
+      - name: Show Cosign version
+        run: cosign version
+
       - name: Download scanned Docker image
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -283,6 +292,47 @@ jobs:
           echo "Image: ${IMAGE_NAME}:${IMAGE_TAG}"
           echo "Digest: ${DIGEST}"
           echo "Reference: ${IMAGE_NAME}@${DIGEST}"
+
+      - name: Sign container image with Cosign
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: |
+          cosign sign --yes \
+            "${IMAGE_NAME}@${DIGEST}"
+
+      - name: Verify container image signature
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: |
+          cosign verify \
+            --certificate-identity \
+            "https://github.com/${GITHUB_WORKFLOW_REF}" \
+            --certificate-oidc-issuer \
+            "https://token.actions.githubusercontent.com" \
+            "${IMAGE_NAME}@${DIGEST}"
+
+      - name: Generate publication summary
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: |
+          {
+            echo "## Container publication"
+            echo ""
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| Image | ${IMAGE_NAME} |"
+            echo "| Tag | ${IMAGE_TAG} |"
+            echo "| Digest | ${DIGEST} |"
+            echo "| Registry | GHCR |"
+            echo "| Signature | Cosign Keyless |"
+            echo "| Verification | Passed |"
+            echo "| Commit | ${GITHUB_SHA} |"
+            echo ""
+            echo "### Immutable image reference"
+            echo '```'
+            echo "${IMAGE_NAME}@${DIGEST}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Logout from GHCR
         if: always()
