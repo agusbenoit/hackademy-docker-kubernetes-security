@@ -7,6 +7,10 @@ metadata:
   labels:
     app.kubernetes.io/name: api
     app.kubernetes.io/part-of: hackademy
+  annotations:
+    ignore-check.kube-linter.io/no-anti-affinity: >
+      High availability is outside the scope of this security lab.
+      Replica co-location is accepted.
 
 spec:
   replicas: 2
